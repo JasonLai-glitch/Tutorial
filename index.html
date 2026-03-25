@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流體聲學互動教材</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --border: #30363d;
+    --blue: #00b4d8; --green: #06d6a0; --red: #ff6b6b;
+    --yellow: #ffd166; --purple: #c77dff;
+    --text: #e6edf3; --muted: #8b949e;
+    --accent: #1f6feb; --accent2: #0f3c78;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; overflow-x: hidden; }
+
+  /* SIDEBAR */
+  #sidebar {
+    position: fixed; left: 0; top: 0; width: 220px; height: 100vh;
+    background: var(--card); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; z-index: 100; overflow-y: auto;
+  }
+  .sidebar-logo { padding: 20px 16px 12px; font-size: 13px; font-weight: 700; color: var(--blue); letter-spacing: 1px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo span { font-size: 10px; color: var(--muted); display: block; font-weight: 400; margin-top: 2px; }
+  .progress-wrap { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .progress-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); border-radius: 2px; transition: width 0.5s ease; width: 0%; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    cursor: pointer; border-left: 3px solid transparent; transition: all 0.2s;
+    font-size: 13px; color: var(--muted);
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  .nav-item.active { border-left-color: var(--blue); background: rgba(0,180,216,0.08); color: var(--blue); }
+  .nav-item.done { color: var(--green); }
+  .nav-item.done .nav-dot { background: var(--green); }
+  .nav-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background 0.3s; }
+  .nav-item.active .nav-dot { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+  .nav-num { font-size: 11px; color: var(--muted); min-width: 18px; }
+  .nav-section { padding: 12px 16px 4px; font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* MAIN */
+  #main { margin-left: 220px; min-height: 100vh; }
+
+  /* SECTIONS */
+  .section { display: none; padding: 40px 48px; max-width: 960px; animation: fadeIn 0.4s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* HERO */
+  .hero { text-align: center; padding: 80px 48px; max-width: 960px; }
+  .hero-tag { display: inline-block; background: rgba(0,180,216,0.15); color: var(--blue); border: 1px solid rgba(0,180,216,0.3); border-radius: 20px; padding: 4px 14px; font-size: 12px; margin-bottom: 20px; }
+  .hero h1 { font-size: 48px; font-weight: 800; line-height: 1.2; margin-bottom: 16px; background: linear-gradient(135deg, #fff, var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { font-size: 18px; color: var(--muted); max-width: 540px; margin: 0 auto 40px; line-height: 1.7; }
+  .hero-topics { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 40px; }
+  .topic-chip { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: transform 0.2s; }
+  .topic-chip:hover { transform: scale(1.05); }
+  .btn-start {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--blue));
+    color: #fff; border: none; border-radius: 12px; padding: 14px 32px;
+    font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(31,111,235,0.4);
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(31,111,235,0.5); }
+
+  /* SECTION HEADER */
+  .sec-header { margin-bottom: 32px; }
+  .sec-tag { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .sec-num { background: var(--accent); color: #fff; border-radius: 8px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+  .sec-badge { font-size: 12px; color: var(--muted); }
+  .sec-header h2 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .sec-header p { font-size: 15px; color: var(--muted); line-height: 1.7; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .card-body { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .card-accent { border-left: 3px solid var(--blue); }
+  .card-warn { border-left: 3px solid var(--red); }
+  .card-success { border-left: 3px solid var(--green); }
+  .card-yellow { border-left: 3px solid var(--yellow); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  /* FORMULA BOX */
+  .formula { background: rgba(0,180,216,0.08); border: 1px solid rgba(0,180,216,0.25); border-radius: 10px; padding: 16px 20px; text-align: center; margin: 16px 0; }
+  .formula .eq { font-size: 26px; font-weight: 800; color: var(--blue); letter-spacing: 2px; }
+  .formula .vars { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.8; }
+
+  /* ANALOGY CARD */
+  .analogy { background: rgba(255,209,102,0.06); border: 1px solid rgba(255,209,102,0.2); border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+  .analogy-title { font-size: 12px; font-weight: 700; color: var(--yellow); margin-bottom: 8px; }
+  .analogy-body { font-size: 14px; color: var(--muted); line-height: 1.8; }
+
+  /* CANVAS */
+  canvas { border-radius: 10px; display: block; }
+  .canvas-wrap { position: relative; margin: 16px 0; }
+  .canvas-label { position: absolute; top: 10px; left: 12px; font-size: 11px; color: var(--muted); background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 4px; }
+
+  /* SLIDER */
+  .slider-wrap { padding: 12px 0; }
+  .slider-row { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .slider-label { font-size: 13px; color: var(--text); min-width: 120px; }
+  input[type=range] { flex: 1; accent-color: var(--blue); height: 4px; cursor: pointer; }
+  .slider-val { font-size: 14px; font-weight: 700; color: var(--blue); min-width: 80px; text-align: right; }
+  .slider-status { font-size: 13px; padding: 6px 14px; border-radius: 6px; font-weight: 600; text-align: center; margin-top: 6px; transition: all 0.3s; }
+  .status-laminar { background: rgba(6,214,160,0.15); color: var(--green); border: 1px solid rgba(6,214,160,0.3); }
+  .status-turbulent { background: rgba(255,107,107,0.15); color: var(--red); border: 1px solid rgba(255,107,107,0.3); }
+
+  /* CALCULATOR */
+  .calc-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  .calc-title { font-size: 16px; font-weight: 700; margin-bottom: 20px; color: var(--yellow); }
+  .calc-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .calc-row label { font-size: 13px; color: var(--muted); min-width: 180px; }
+  .calc-row input { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 14px; width: 130px; }
+  .calc-row input:focus { outline: none; border-color: var(--blue); }
+  .calc-result { background: rgba(0,180,216,0.08); border: 1px solid rgba(0,180,216,0.25); border-radius: 10px; padding: 16px 20px; margin-top: 16px; text-align: center; }
+  .calc-result .val { font-size: 32px; font-weight: 800; color: var(--blue); }
+  .calc-result .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .btn-calc { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-calc:hover { background: var(--blue); }
+
+  /* STAGES */
+  .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .stage { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; transition: all 0.3s; cursor: pointer; }
+  .stage:hover { border-color: var(--blue); transform: translateY(-2px); }
+  .stage.highlight { border-color: var(--blue); background: rgba(0,180,216,0.08); }
+  .stage-icon { font-size: 28px; margin-bottom: 8px; }
+  .stage-num { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .stage-name { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .stage-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  /* TABLE */
+  .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .summary-table th { background: rgba(0,180,216,0.15); color: var(--blue); padding: 10px 14px; text-align: left; font-weight: 700; border-bottom: 1px solid var(--border); }
+  .summary-table td { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--muted); vertical-align: top; }
+  .summary-table tr:last-child td { border-bottom: none; }
+  .summary-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+
+  /* QUIZ */
+  .quiz-q { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+  .quiz-num { font-size: 11px; color: var(--muted); margin-bottom: 10px; font-weight: 700; letter-spacing: 1px; }
+  .quiz-text { font-size: 16px; font-weight: 600; margin-bottom: 18px; line-height: 1.6; }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-opt {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 16px; cursor: pointer; font-size: 14px; text-align: left;
+    transition: all 0.2s; color: var(--muted);
+  }
+  .quiz-opt:hover:not(.selected) { border-color: var(--blue); color: var(--text); background: rgba(0,180,216,0.05); }
+  .quiz-opt.correct { border-color: var(--green); background: rgba(6,214,160,0.1); color: var(--green); }
+  .quiz-opt.wrong { border-color: var(--red); background: rgba(255,107,107,0.1); color: var(--red); }
+  .quiz-opt.selected { pointer-events: none; }
+  .quiz-explain { margin-top: 14px; padding: 12px 16px; background: rgba(255,209,102,0.06); border: 1px solid rgba(255,209,102,0.2); border-radius: 8px; font-size: 13px; color: var(--muted); display: none; line-height: 1.7; }
+  .quiz-explain.show { display: block; }
+
+  /* SCORE */
+  .score-card { text-align: center; padding: 48px 32px; }
+  .score-circle { width: 140px; height: 140px; border-radius: 50%; border: 4px solid var(--blue); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 24px; position: relative; }
+  .score-num { font-size: 40px; font-weight: 800; color: var(--blue); line-height: 1; }
+  .score-label { font-size: 12px; color: var(--muted); }
+  .score-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .score-msg { font-size: 15px; color: var(--muted); margin-bottom: 24px; }
+  .score-badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
+  .badge { padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+
+  /* NAVIGATE BUTTONS */
+  .nav-buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-prev { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 10px 20px; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+  .btn-prev:hover { border-color: var(--text); color: var(--text); }
+  .btn-next { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-next:hover { background: var(--blue); }
+
+  /* COMPARE BOX */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  .compare-item { border-radius: 10px; padding: 18px; }
+  .compare-item h4 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .compare-item p { font-size: 13px; color: var(--muted); line-height: 1.8; }
+
+  /* VORTEX CANVAS */
+  #vortexCanvas { background: #0a1020; }
+  #reCanvas { background: #0a1020; }
+
+  /* TUBE DEMO */
+  .tube-demo { background: #0a1020; border-radius: 10px; padding: 20px; margin: 16px 0; position: relative; height: 120px; overflow: hidden; }
+  .tube-wall { position: absolute; left: 0; right: 0; height: 12px; background: linear-gradient(90deg, rgba(0,180,216,0.3), rgba(0,180,216,0.1)); border: 1px solid rgba(0,180,216,0.4); }
+  .tube-wall.top { top: 20px; }
+  .tube-wall.bottom { bottom: 20px; }
+  .energy-bar-wrap { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); text-align: center; }
+  .energy-bar { width: 40px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; height: 60px; display: flex; flex-direction: column-reverse; margin: 0 auto; }
+  .energy-fill { background: linear-gradient(0deg, var(--green), var(--blue)); transition: height 0.5s; border-radius: 4px; }
+  .energy-pct { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* HIGHLIGHT TEXT */
+  .hl-blue { color: var(--blue); font-weight: 700; }
+  .hl-green { color: var(--green); font-weight: 700; }
+  .hl-red { color: var(--red); font-weight: 700; }
+  .hl-yellow { color: var(--yellow); font-weight: 700; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 20px; font-size: 14px; color: var(--text); box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 999; transform: translateX(200px); transition: transform 0.3s; }
+  .toast.show { transform: translateX(0); }
+
+  @media (max-width: 768px) {
+    #sidebar { display: none; }
+    #main { margin-left: 0; }
+    .section { padding: 24px 20px; }
+    .grid2, .compare, .stages { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">流體聲學 <span>完全小白教材 · 互動版</span></div>
+  <div class="progress-wrap">
+    <div class="progress-label"><span>學習進度</span><span id="progressPct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+  <div class="nav-section">課程導覽</div>
+  <div class="nav-item active" onclick="goTo(0)" id="nav-0"><div class="nav-dot"></div><span class="nav-num">00</span>首頁</div>
+  <div class="nav-item" onclick="goTo(1)" id="nav-1"><div class="nav-dot"></div><span class="nav-num">01</span>雷諾數 Re</div>
+  <div class="nav-item" onclick="goTo(2)" id="nav-2"><div class="nav-dot"></div><span class="nav-num">02</span>渦度 Vorticity</div>
+  <div class="nav-item" onclick="goTo(3)" id="nav-3"><div class="nav-dot"></div><span class="nav-num">03</span>渦流脫落</div>
+  <div class="nav-item" onclick="goTo(4)" id="nav-4"><div class="nav-dot"></div><span class="nav-num">04</span>Strouhal Number</div>
+  <div class="nav-item" onclick="goTo(5)" id="nav-5"><div class="nav-dot"></div><span class="nav-num">05</span>暫態分析</div>
+  <div class="nav-item" onclick="goTo(6)" id="nav-6"><div class="nav-dot"></div><span class="nav-num">06</span>消音 vs 發聲</div>
+  <div class="nav-item" onclick="goTo(7)" id="nav-7"><div class="nav-dot"></div><span class="nav-num">07</span>管長效應</div>
+  <div class="nav-item" onclick="goTo(8)" id="nav-8"><div class="nav-dot"></div><span class="nav-num">08</span>傳輸損失 TL</div>
+  <div class="nav-section">測驗</div>
+  <div class="nav-item" onclick="goTo(9)" id="nav-9"><div class="nav-dot"></div><span class="nav-num">★</span>知識測驗</div>
+  <div class="nav-item" onclick="goTo(10)" id="nav-10"><div class="nav-dot"></div><span class="nav-num">✓</span>概念總覽</div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- 0: HOME -->
+  <div class="section active" id="sec-0">
+    <div class="hero">
+      <div class="hero-tag">📚 互動學習教材</div>
+      <h1>流體力學<br>聲學入門</h1>
+      <p>從零開始理解聲學設計中的流體現象，動畫 + 計算機 + 測驗，讓物理不再枯燥。</p>
+      <div class="hero-topics">
+        <span class="topic-chip" style="background:rgba(0,180,216,0.15);color:#00b4d8;" onclick="goTo(1)">雷諾數 Re</span>
+        <span class="topic-chip" style="background:rgba(6,214,160,0.15);color:#06d6a0;" onclick="goTo(2)">渦度 Vorticity</span>
+        <span class="topic-chip" style="background:rgba(255,107,107,0.15);color:#ff6b6b;" onclick="goTo(3)">渦流脫落</span>
+        <span class="topic-chip" style="background:rgba(255,209,102,0.15);color:#ffd166;" onclick="goTo(4)">Strouhal Number</span>
+        <span class="topic-chip" style="background:rgba(0,180,216,0.15);color:#00b4d8;" onclick="goTo(5)">暫態分析</span>
+        <span class="topic-chip" style="background:rgba(199,125,255,0.15);color:#c77dff;" onclick="goTo(6)">消音 vs 發聲</span>
+        <span class="topic-chip" style="background:rgba(255,107,107,0.15);color:#ff6b6b;" onclick="goTo(7)">管長效應</span>
+        <span class="topic-chip" style="background:rgba(255,209,102,0.15);color:#ffd166;" onclick="goTo(8)">傳輸損失 TL</span>
+      </div>
+      <button class="btn-start" onclick="goTo(1)">開始學習 →</button>
+    </div>
+  </div>
+
+  <!-- 1: REYNOLDS NUMBER -->
+  <div class="section" id="sec-1">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">01</span><span class="sec-badge">基礎必讀</span></div>
+      <h2>雷諾數（Reynolds Number, Re）</h2>
+      <p>判斷氣流「乖不乖」的指標——數字越大，氣流越混亂。</p>
+    </div>
+
+    <div class="formula">
+      <div class="eq">Re = ρ · U · L / μ</div>
+      <div class="vars">ρ = 密度（kg/m³）　U = 流速（m/s）　L = 特徵長度（m）　μ = 黏滯係數（Pa·s）</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card card-accent">
+        <div class="card-title">💨 慣性力（想衝！）</div>
+        <div class="card-body">空氣密度越大、速度越快 → 越想維持直線衝刺，像短跑選手全力衝刺後停不下來。</div>
+      </div>
+      <div class="card card-success">
+        <div class="card-title">🤝 黏滯力（想抓！）</div>
+        <div class="card-body">空氣分子間的摩擦力，讓氣流乖乖排隊不亂跑，像老師維持班級秩序。</div>
+      </div>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">🏃 生活比喻</div>
+      <div class="analogy-body">
+        想像操場跑步：<br>
+        <span class="hl-green">Re 小</span>（跑很慢）→ 大家整齊排隊走，是「<strong>層流</strong>」<br>
+        <span class="hl-red">Re 大</span>（跑超快）→ 速度快到管秩序的人跟不上，大家四處亂竄，是「<strong>亂流</strong>」
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎮 互動：調整雷諾數，看氣流如何變化</div>
+      <div class="slider-wrap">
+        <div class="slider-row">
+          <span class="slider-label">氣流速度（Re 值）</span>
+          <input type="range" id="reSlider" min="100" max="5000" value="500" oninput="updateRe()">
+          <span class="slider-val" id="reVal">Re = 500</span>
+        </div>
+        <div class="slider-status status-laminar" id="reStatus">✅ 層流（Laminar Flow）— 氣流整齊、有序</div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="reCanvas" width="860" height="180"></canvas>
+        <div class="canvas-label" id="reCanvasLabel">層流模式</div>
+      </div>
+    </div>
+
+    <div class="card card-warn">
+      <div class="card-title">⚡ 在 MEMS 聲學裡為什麼重要？</div>
+      <div class="card-body">
+        聲波推動空氣穿過 <span class="hl-blue">細小狹縫</span> 時，速度瞬間飆高 → <span class="hl-red">Re 暴增</span> → 氣流從「層流」變成「亂流」<br>
+        亂流會引發渦流脫落（下一章的主角），這是聲波能量損耗的根本原因！
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(0)">← 返回首頁</button>
+      <button class="btn-next" onclick="goTo(2)">渦度 Vorticity →</button>
+    </div>
+  </div>
+
+  <!-- 2: VORTICITY -->
+  <div class="section" id="sec-2">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">02</span><span class="sec-badge">核心概念</span></div>
+      <h2>渦度（Vorticity）</h2>
+      <p>空氣「自轉」有多激烈？紅色區域代表旋轉最猛烈的地方。</p>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">🍃 樹葉測試法</div>
+      <div class="analogy-body">
+        在河裡丟下一片樹葉，觀察它的行為：<br>
+        <span class="hl-green">狀態 A（渦度 = 0）</span>：樹葉往前飄，頭永遠朝前，不旋轉 → 「無旋流」<br>
+        <span class="hl-red">狀態 B（渦度 ≠ 0）</span>：樹葉邊前進、邊像芭蕾舞者一樣<strong>原地旋轉</strong> → 有渦度！
+      </div>
+    </div>
+
+    <div class="card card-accent">
+      <div class="card-title">🔑 為什麼空氣會自轉？—「速度梯度」</div>
+      <div class="card-body" style="line-height:2;">
+        狹縫<span class="hl-blue">中心</span>：風速超級快（大家擠著過）<br>
+        狹縫<span class="hl-red">邊緣</span>：速度幾乎 = 0（牆壁摩擦，稱為 No-slip condition）<br>
+        <br>
+        就像你的左手跑很快、右手被牆壁卡住 → 身體自然會旋轉！<br>
+        這種速度差（<strong>速度梯度</strong>）就是渦度的根源。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎨 渦度視覺化（點擊狹縫觸發渦流）</div>
+      <div class="canvas-wrap">
+        <canvas id="vortexCanvas" width="860" height="220"></canvas>
+        <div class="canvas-label">點擊畫面觸發聲波</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card card-success">
+        <div class="card-title">渦度的聲學意義</div>
+        <div class="card-body">
+          渦度↑ → 更多空氣在「打轉」<br>
+          → 動能被「鎖」在漩渦裡<br>
+          → 穿透的聲音能量↓<br>
+          → 這是消音結構的核心原理！
+        </div>
+      </div>
+      <div class="card card-warn">
+        <div class="card-title">重要區別！</div>
+        <div class="card-body">
+          <span class="hl-blue">渦度（Vorticity）</span> ≠ <span class="hl-red">渦流脫落（Shedding）</span><br><br>
+          「只要有脫落，一定有渦度」<br>
+          「有渦度，不代表有脫落」<br><br>
+          就像：有熱量 ≠ 有火災，但有火災一定有熱量。
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(1)">← 雷諾數</button>
+      <button class="btn-next" onclick="goTo(3)">渦流脫落 →</button>
+    </div>
+  </div>
+
+  <!-- 3: VORTEX SHEDDING -->
+  <div class="section" id="sec-3">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">03</span><span class="sec-badge">最重要概念</span></div>
+      <h2>渦流脫落（Vortex Shedding）</h2>
+      <p>漩渦如何誕生、長大、然後脫離？這是聲波能量損耗的主要機制。</p>
+    </div>
+
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">點擊各階段了解詳情：</p>
+    <div class="stages">
+      <div class="stage highlight" id="stage-0" onclick="showStage(0)">
+        <div class="stage-icon">💧</div>
+        <div class="stage-num">第一階段</div>
+        <div class="stage-name">堆積</div>
+        <div class="stage-desc">氣流撞到邊緣，摩擦讓空氣開始捲起來</div>
+      </div>
+      <div class="stage" id="stage-1" onclick="showStage(1)">
+        <div class="stage-icon">🌀</div>
+        <div class="stage-num">第二階段</div>
+        <div class="stage-name">長大</div>
+        <div class="stage-desc">漩渦吸收能量越轉越大，像鞦韆越盪越高</div>
+      </div>
+      <div class="stage" id="stage-2" onclick="showStage(2)">
+        <div class="stage-icon">🚀</div>
+        <div class="stage-num">第三階段</div>
+        <div class="stage-name">脫落</div>
+        <div class="stage-desc">長到臨界點，被主氣流推出去！</div>
+      </div>
+      <div class="stage" id="stage-3" onclick="showStage(3)">
+        <div class="stage-icon">🔄</div>
+        <div class="stage-num">第四階段</div>
+        <div class="stage-name">循環</div>
+        <div class="stage-desc">邊緣產生下一個漩渦，週期性重複</div>
+      </div>
+    </div>
+
+    <div class="card card-accent" id="stage-detail">
+      <div class="card-title" id="stage-detail-title">💧 第一階段：堆積</div>
+      <div class="card-body" id="stage-detail-body">氣流撞到狹縫邊緣，因為邊緣的摩擦力（No-slip），空氣開始在邊界層捲起來，形成渦流的「胚胎」。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎬 渦流脫落動畫</div>
+      <div class="canvas-wrap">
+        <canvas id="sheddingCanvas" width="860" height="200"></canvas>
+        <div class="canvas-label">卡門渦街（Kármán Vortex Street）模擬</div>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-item" style="background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.25);">
+        <h4 style="color:var(--red);">🔴 能量去哪了？</h4>
+        <p>聲波能量 → 推動氣流 → 氣流製造漩渦 → 漩渦因黏滯性平息 → 變成<strong style="color:var(--red)">微小熱能</strong>散失<br><br>本來要傳到另一端的聲音，就這樣被「偷走」了。</p>
+      </div>
+      <div class="compare-item" style="background:rgba(255,209,102,0.08);border:1px solid rgba(255,209,102,0.25);">
+        <h4 style="color:var(--yellow);">⚡ 共振警告</h4>
+        <p>若渦流脫落頻率 = 聲波頻率（如 1000 Hz）<br><br>→ 就像每次都踩對節奏的鞦韆<br>→「頻率鎖定（Lock-in）」<br>→ 能量損耗<strong style="color:var(--yellow)">暴增！</strong></p>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(2)">← 渦度</button>
+      <button class="btn-next" onclick="goTo(4)">Strouhal Number →</button>
+    </div>
+  </div>
+
+  <!-- 4: STROUHAL -->
+  <div class="section" id="sec-4">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">04</span><span class="sec-badge">工程實用</span></div>
+      <h2>Strouhal Number（St）</h2>
+      <p>預測渦流脫落節奏的神奇公式——只要知道速度和尺寸，不需要模擬也能估算！</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card card-accent">
+        <div class="card-title">Re vs St，傻傻分不清楚？</div>
+        <div class="card-body">
+          <span class="hl-blue">Re（雷諾數）</span>：氣流有多狂躁？層流 or 亂流？<br><br>
+          <span class="hl-yellow">St（Strouhal Number）</span>：渦流脫落的節奏有多快？脫落頻率是多少？
+        </div>
+      </div>
+      <div class="formula" style="margin:0;">
+        <div class="eq">St = f · L / U</div>
+        <div class="vars">f = 脫落頻率（Hz）<br>L = 特徵長度（狹縫寬度，m）<br>U = 氣流速度（m/s）<br><br><strong style="color:var(--yellow)">St ≈ 0.2（固定值！）</strong></div>
+      </div>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">🎯 重點：St 是常數！</div>
+      <div class="analogy-body">
+        對特定的狹縫形狀，在一定 Re 範圍內，St ≈ 0.2 是固定值。<br>
+        這代表：只要知道 <span class="hl-blue">U（速度）</span> 和 <span class="hl-green">L（尺寸）</span>，就能直接<strong>預測脫落頻率 f</strong>，不用每次都開模擬！
+      </div>
+    </div>
+
+    <div class="calc-box">
+      <div class="calc-title">🧮 Strouhal Number 計算機</div>
+      <div class="calc-row">
+        <label>氣流速度 U（m/s）</label>
+        <input type="number" id="stU" value="10" step="0.1" oninput="calcSt()">
+      </div>
+      <div class="calc-row">
+        <label>特徵長度 L（mm，狹縫寬度）</label>
+        <input type="number" id="stL" value="0.5" step="0.1" oninput="calcSt()">
+      </div>
+      <div class="calc-row">
+        <label>Strouhal Number St（預設 0.2）</label>
+        <input type="number" id="stSt" value="0.2" step="0.01" oninput="calcSt()">
+      </div>
+      <div class="calc-result">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">預測的渦流脫落頻率</div>
+        <div class="val" id="stResult">4,000 Hz</div>
+        <div class="hint" id="stHint">St × U / L = 0.2 × 10 / 0.0005</div>
+      </div>
+    </div>
+
+    <div class="card card-warn">
+      <div class="card-title">🔔 脫落頻率 ≈ 10 kHz 的警告</div>
+      <div class="card-body">
+        若計算結果達到 10 kHz → <span class="hl-red">不再只是「能量損耗」，而是「聲音的來源」！</span><br>
+        如果裝置內部剛好有 10 kHz 的自然共振 → 渦流會持續推這個結構 → 刺耳嘯叫聲（Flow-induced noise）
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(3)">← 渦流脫落</button>
+      <button class="btn-next" onclick="goTo(5)">暫態分析 →</button>
+    </div>
+  </div>
+
+  <!-- 5: TRANSIENT -->
+  <div class="section" id="sec-5">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">05</span><span class="sec-badge">模擬方法</span></div>
+      <h2>暫態分析（Transient Analysis）</h2>
+      <p>用「慢動作影片」取代「定格照片」，才能看清楚渦流的誕生與死亡。</p>
+    </div>
+
+    <div class="compare">
+      <div class="compare-item" style="background:rgba(0,180,216,0.06);border:1px solid rgba(0,180,216,0.25);">
+        <h4 style="color:var(--blue);">📸 頻率響應分析</h4>
+        <p>只看特定頻率的「穩定結果」<br>例：只看 1000 Hz 時的穩態<br><br>
+        ✅ 計算快速<br>
+        ❌ 錯過瞬間劇變，不知道渦流何時誕生、脫落<br><br>
+        <strong style="color:var(--muted)">就像看一張定格照片，只知道河水有沒有在流，但不知道裡面有沒有人在打水仗。</strong></p>
+      </div>
+      <div class="compare-item" style="background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.25);">
+        <h4 style="color:var(--red);">🎬 暫態分析</h4>
+        <p>把時間切成極細小段（≈ 0.0001 秒/幀）<br>每幀重新計算漩渦的大小和狀態<br><br>
+        ✅ 真實記錄渦流誕生→長大→脫落<br>
+        ✅ 捕捉非線性、非穩態行為<br><br>
+        <strong style="color:var(--muted)">就像拍了一段慢動作影片，清楚看到水花怎麼濺起，怎麼影響河水。</strong></p>
+      </div>
+    </div>
+
+    <div class="card card-yellow">
+      <div class="card-title">🌀 為什麼需要暫態分析？— 非線性！</div>
+      <div class="card-body" style="line-height:2;">
+        氣流速度 U 與壓力差 ΔP 是<span class="hl-red">平方關係</span>（非線性）<br>
+        → 兩倍力量，不等於兩倍效果，可能是三倍、甚至飛出去！<br>
+        <br>
+        渦流脫落的能量與聲波振幅也是非線性的交互作用<br>
+        → <span class="hl-blue">必須用暫態分析</span>才能正確模擬這些行為
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⏱️ 時間步長的概念</div>
+      <div class="card-body">
+        每個時間步 ≈ 0.0001 秒（0.1 ms）<br>
+        電腦在每一步都要計算：「現在這個漩渦長到多大了？有沒有脫落？」<br>
+        正是這種<span class="hl-green">逐幀計算</span>，讓非線性的複雜行為得以被準確模擬。
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(4)">← Strouhal Number</button>
+      <button class="btn-next" onclick="goTo(6)">消音 vs 發聲 →</button>
+    </div>
+  </div>
+
+  <!-- 6: MUTE VS SOUND -->
+  <div class="section" id="sec-6">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">06</span><span class="sec-badge">雙面刃</span></div>
+      <h2>消音 vs 發聲</h2>
+      <p>同一個渦流脫落現象，可以是「能量殺手」，也可以是「能量轉換器」。</p>
+    </div>
+
+    <div class="compare">
+      <div class="compare-item" style="background:rgba(6,214,160,0.06);border:2px solid rgba(6,214,160,0.35);">
+        <h4 style="color:var(--green);font-size:18px;">🔇 消音器（能量殺手）</h4>
+        <p style="margin-top:12px;"><strong style="color:var(--text)">應用：</strong>汽車排氣管、建築隔音牆、MEMS 聲學結構<br><br>
+        <strong style="color:var(--text)">原理：</strong>設計狹窄通道，讓聲波的「有序震動」轉換成空氣的「混亂旋轉」<br><br>
+        <strong style="color:var(--text)">結局：</strong>漩渦因空氣黏滯性平息，動能 → 微小熱能散失 → 聲音被「吃掉」<br><br>
+        <strong style="color:var(--green)">目標：讓 TL 盡可能大！</strong></p>
+      </div>
+      <div class="compare-item" style="background:rgba(199,125,255,0.06);border:2px solid rgba(199,125,255,0.35);">
+        <h4 style="color:var(--purple);font-size:18px;">📯 發聲器（能量放大機）</h4>
+        <p style="margin-top:12px;"><strong style="color:var(--text)">應用：</strong>笛子、哨子、管風琴、氣笛<br><br>
+        <strong style="color:var(--text)">原理：</strong>渦流脫落頻率 = 管內空氣的自然共振頻率（Lock-in）<br><br>
+        <strong style="color:var(--text)">結局：</strong>脫落漩渦定期「推」管內空氣，就像踩對節奏的鞦韆，能量反而被放大！<br><br>
+        <strong style="color:var(--purple)">目標：精確控制 Lock-in 頻率！</strong></p>
+      </div>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy-title">🎯 關鍵差異在哪裡？</div>
+      <div class="analogy-body">
+        完全相同的物理機制，差別只在於：<br>
+        <span class="hl-green">消音器</span>：脫落頻率<strong>遠離</strong>聲波頻率 → 能量耗散，聲音減弱<br>
+        <span class="hl-purple">發聲器</span>：脫落頻率<strong>吻合</strong>共振頻率 → 能量集中，聲音放大<br><br>
+        設計 MEMS 聲學裝置時，你要確保自己在做的是消音器，而不是不小心造出哨子！
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(5)">← 暫態分析</button>
+      <button class="btn-next" onclick="goTo(7)">管長效應 →</button>
+    </div>
+  </div>
+
+  <!-- 7: TUBE LENGTH -->
+  <div class="section" id="sec-7">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">07</span><span class="sec-badge">設計參數</span></div>
+      <h2>管長效應（Tube Length Effect）</h2>
+      <p>管子越長，聲音能量的損耗方式會改變——兩種不同的物理機制。</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card card-warn">
+        <div class="card-title">🌀 渦流脫落損耗（短管）</div>
+        <div class="card-body">
+          漩渦在狹縫出口<strong>自由脫落</strong><br>
+          把聲波能量帶走<br><br>
+          這是「主動式」能量轉換<br>
+          與聲波頻率密切相關<br>
+          <span class="hl-red">→ 管子太短：渦流容易脫落</span>
+        </div>
+      </div>
+      <div class="card card-accent">
+        <div class="card-title">🔥 黏滯損耗 Viscous Loss（長管）</div>
+        <div class="card-body">
+          空氣在管壁摩擦時間變長<br>
+          「摩擦生熱」直接耗散能量<br><br>
+          管子越長 → 摩擦路徑越長<br>
+          高頻聲音損耗最大<br>
+          <span class="hl-blue">→ 長管 = 天然低通濾波器</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎚️ 互動：調整管長，看能量殘餘量</div>
+      <div class="slider-wrap">
+        <div class="slider-row">
+          <span class="slider-label">管子長度</span>
+          <input type="range" id="tubeSlider" min="1" max="10" value="3" oninput="updateTube()">
+          <span class="slider-val" id="tubeVal">短管（×3）</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:24px;align-items:flex-end;padding:16px;background:#0a1020;border-radius:10px;">
+        <div style="flex:1;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">管道示意圖</div>
+          <div id="tubeViz" style="height:60px;background:rgba(0,180,216,0.1);border:1px solid rgba(0,180,216,0.3);border-radius:6px;position:relative;overflow:hidden;">
+            <div id="tubeParticles" style="position:absolute;top:0;left:0;width:100%;height:100%;"></div>
+          </div>
+        </div>
+        <div style="text-align:center;min-width:100px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">穿透能量</div>
+          <div style="font-size:28px;font-weight:800;color:var(--blue);" id="tubeEnergy">85%</div>
+          <div style="font-size:11px;color:var(--muted);">殘餘</div>
+        </div>
+        <div style="text-align:center;min-width:120px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">主要損耗機制</div>
+          <div style="font-size:13px;font-weight:700;" id="tubeMech" style="color:var(--red);">渦流脫落為主</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-success">
+      <div class="card-title">🎯 設計結論</div>
+      <div class="card-body">
+        加長管子：<br>
+        ✅ 渦流脫落受抑制（漩渦被管壁「卡住」）<br>
+        ✅ 黏滯損耗增大，<span class="hl-blue">高頻聲音被大量吸收</span><br>
+        🎯 長管 = 「低通濾波器」，有效濾除高頻，但對渦流脫落的直接控制力下降
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(6)">← 消音 vs 發聲</button>
+      <button class="btn-next" onclick="goTo(8)">傳輸損失 TL →</button>
+    </div>
+  </div>
+
+  <!-- 8: TL -->
+  <div class="section" id="sec-8">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">08</span><span class="sec-badge">量化指標</span></div>
+      <h2>傳輸損失（Transmission Loss, TL）</h2>
+      <p>聲音穿越狹縫後剩多少？用 dB 量化消音效果。</p>
+    </div>
+
+    <div class="formula">
+      <div class="eq">TL（dB）= 聲音穿越 vent / lid 後的能量損失</div>
+      <div class="vars">TL 越大 = 消音效果越好　·　TL = 0 dB = 完全沒有消音</div>
+    </div>
+
+    <div class="grid3">
+      <div class="card" style="border-color:var(--green);">
+        <div class="card-title" style="color:var(--green);">🟢 附著渦旋狀態</div>
+        <div class="card-body">
+          渦旋不脫落，在孔口振盪<br>
+          （acoustic viscosity 效應）<br><br>
+          <span class="tag" style="background:rgba(6,214,160,0.15);color:var(--green);">TL ≈ 0.5 dB</span><br><br>
+          能量損耗有限，消音效果弱
+        </div>
+      </div>
+      <div class="card" style="border-color:var(--red);">
+        <div class="card-title" style="color:var(--red);">🔴 渦旋脫落狀態</div>
+        <div class="card-body">
+          渦旋完全脫落，隨氣流噴出<br>
+          聲波能量大量被帶走<br><br>
+          <span class="tag" style="background:rgba(255,107,107,0.15);color:var(--red);">TL 明顯增大</span><br><br>
+          最有效的消音機制！
+        </div>
+      </div>
+      <div class="card" style="border-color:var(--yellow);">
+        <div class="card-title" style="color:var(--yellow);">⚡ 頻率鎖定狀態</div>
+        <div class="card-body">
+          脫落頻率 = 聲波頻率<br>
+          共振，兩面刃！<br><br>
+          <span class="tag" style="background:rgba(255,209,102,0.15);color:var(--yellow);">TL 暴增 or 噪音↑</span><br><br>
+          設計消音器要避開！
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-accent" style="margin-top:16px;">
+      <div class="card-title">📏 關鍵參數：Stroke Ratio（Sr）</div>
+      <div class="card-body">
+        <strong>Sr = 聲學振幅 / 管直徑</strong><br><br>
+        Sr 小 → 振幅小，渦旋沒能量脫落 → 附著渦旋（TL 小）<br>
+        Sr 大 → 振幅大，渦旋有足夠能量脫落 → 脫落模式（TL 大）<br><br>
+        這是控制消音效果的重要設計參數！
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(7)">← 管長效應</button>
+      <button class="btn-next" onclick="goTo(9)">挑戰測驗 →</button>
+    </div>
+  </div>
+
+  <!-- 9: QUIZ -->
+  <div class="section" id="sec-9">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">★</span><span class="sec-badge">知識測驗</span></div>
+      <h2>知識測驗</h2>
+      <p>8 道題目，測試你對流體聲學的理解，看看你能得幾分！</p>
+    </div>
+
+    <div id="quiz-container"></div>
+    <div id="quiz-result" style="display:none;">
+      <div class="score-card">
+        <div class="score-circle">
+          <div class="score-num" id="score-num">0</div>
+          <div class="score-label">/ 8 分</div>
+        </div>
+        <div class="score-title" id="score-title">結果</div>
+        <div class="score-msg" id="score-msg"></div>
+        <div class="score-badges" id="score-badges"></div>
+        <button class="btn-next" onclick="restartQuiz()">重新挑戰</button>
+        <button class="btn-next" style="margin-left:12px;background:var(--green);" onclick="goTo(10)">查看總覽 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10: SUMMARY -->
+  <div class="section" id="sec-10">
+    <div class="sec-header">
+      <div class="sec-tag"><span class="sec-num">✓</span><span class="sec-badge">全部完成！</span></div>
+      <h2>核心概念總覽</h2>
+      <p>一張表格，把所有概念的關係看清楚。</p>
+    </div>
+
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>概念</th>
+          <th>白話一句話</th>
+          <th>關鍵數字/公式</th>
+          <th>對聲學的意義</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tag" style="background:rgba(0,180,216,0.15);color:var(--blue);">雷諾數 Re</span></td>
+          <td>氣流的「暴躁指數」</td>
+          <td>Re = ρUL/μ<br>Re &gt; 2300 → 亂流</td>
+          <td>Re 夠高 → 渦流脫落發生</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(6,214,160,0.15);color:var(--green);">渦度 Vorticity</span></td>
+          <td>空氣自轉的激烈程度</td>
+          <td>速度梯度 = 根源</td>
+          <td>渦度↑ → 動能被鎖在漩渦</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(255,107,107,0.15);color:var(--red);">渦流脫落</span></td>
+          <td>漩渦長大後被氣流推走</td>
+          <td>週期性循環，4 個階段</td>
+          <td>聲波能量 → 渦流 → 熱</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(255,209,102,0.15);color:var(--yellow);">Strouhal St</span></td>
+          <td>預測脫落節奏的常數</td>
+          <td>St = fL/U ≈ 0.2</td>
+          <td>可預測脫落頻率，免開模擬</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(0,180,216,0.15);color:var(--blue);">頻率鎖定</span></td>
+          <td>脫落頻率 = 聲波頻率時共振</td>
+          <td>Lock-in 現象</td>
+          <td>消音暴增 or 產生噪音（兩面刃）</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(6,214,160,0.15);color:var(--green);">暫態分析</span></td>
+          <td>慢動作影片 vs 定格照片</td>
+          <td>時間步 ≈ 0.1 ms/幀</td>
+          <td>非線性現象必須用此方法</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(255,107,107,0.15);color:var(--red);">管長效應</span></td>
+          <td>管越長，高頻越被吸收</td>
+          <td>黏滯損耗 ∝ 管長</td>
+          <td>長管 = 低通濾波器</td>
+        </tr>
+        <tr>
+          <td><span class="tag" style="background:rgba(255,209,102,0.15);color:var(--yellow);">傳輸損失 TL</span></td>
+          <td>聲音穿過後剩多少</td>
+          <td>最小 TL ≈ 0.5 dB（附著渦旋）</td>
+          <td>TL↑ = 消音效果好</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="card card-success" style="margin-top:24px;text-align:center;padding:32px;">
+      <div style="font-size:40px;margin-bottom:12px;">🎉</div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:8px;">恭喜完成全部課程！</div>
+      <div style="font-size:14px;color:var(--muted);">你已經掌握流體力學聲學的核心概念了。</div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-prev" onclick="goTo(9)">← 重做測驗</button>
+      <button class="btn-next" onclick="goTo(0)">回到首頁</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+let currentSection = 0;
+let visited = new Set([0]);
+
+function goTo(n) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-'+n).classList.add('active');
+  document.getElementById('nav-'+n).classList.add('active');
+  currentSection = n;
+  visited.add(n);
+  // Mark done
+  for (let i = 1; i <= 10; i++) {
+    if (visited.has(i) && i !== n) {
+      document.getElementById('nav-'+i).classList.add('done');
+    }
+  }
+  updateProgress();
+  window.scrollTo(0, 0);
+  if (n === 1) setTimeout(startReAnimation, 300);
+  if (n === 2) setTimeout(startVortexAnimation, 300);
+  if (n === 3) setTimeout(startSheddingAnimation, 300);
+}
+
+function updateProgress() {
+  const total = 11;
+  const pct = Math.round((visited.size / total) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+
+// ═══════════════════════════════════════════════════
+// RE CANVAS ANIMATION
+// ═══════════════════════════════════════════════════
+let reAnim;
+let reParticles = [];
+
+function initReParticles(canvas) {
+  reParticles = [];
+  for (let i = 0; i < 60; i++) {
+    reParticles.push({
+      x: Math.random() * canvas.width,
+      y: 20 + Math.random() * (canvas.height - 40),
+      baseY: 0,
+      vy: 0,
+    });
+    reParticles[reParticles.length-1].baseY = reParticles[reParticles.length-1].y;
+  }
+}
+
+function startReAnimation() {
+  const canvas = document.getElementById('reCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth || 860;
+  initReParticles(canvas);
+
+  function draw() {
+    const re = parseInt(document.getElementById('reSlider').value);
+    const isLaminar = re < 2300;
+    const turbStrength = Math.max(0, (re - 2300) / 2000);
+    const speed = 1.5 + re / 1500;
+
+    ctx.fillStyle = '#0a1020';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Wall lines
+    ctx.strokeStyle = 'rgba(0,180,216,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(canvas.width, 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, canvas.height-10); ctx.lineTo(canvas.width, canvas.height-10); ctx.stroke();
+
+    for (let p of reParticles) {
+      p.x += speed;
+      if (p.x > canvas.width + 5) {
+        p.x = -5;
+        p.y = 20 + Math.random() * (canvas.height - 40);
+        p.baseY = p.y;
+      }
+      if (!isLaminar) {
+        p.vy += (Math.random() - 0.5) * turbStrength * 3;
+        p.vy *= 0.85;
+        p.y += p.vy;
+        p.y = Math.max(15, Math.min(canvas.height - 15, p.y));
+      } else {
+        p.y += (p.baseY - p.y) * 0.1;
+        p.vy *= 0.5;
+      }
+      // Color by velocity
+      const norm = p.y / canvas.height;
+      const r = isLaminar ? 6 : 255;
+      const g = isLaminar ? 214 : Math.round(107 + norm * 80);
+      const b = isLaminar ? 160 : 107;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${r},${g},${b},0.8)`;
+      ctx.fill();
+    }
+
+    reAnim = requestAnimationFrame(draw);
+  }
+  if (reAnim) cancelAnimationFrame(reAnim);
+  draw();
+}
+
+function updateRe() {
+  const re = parseInt(document.getElementById('reSlider').value);
+  document.getElementById('reVal').textContent = 'Re = ' + re.toLocaleString();
+  const status = document.getElementById('reStatus');
+  const label = document.getElementById('reCanvasLabel');
+  if (re < 2300) {
+    status.className = 'slider-status status-laminar';
+    status.textContent = '✅ 層流（Laminar Flow）— 氣流整齊、有序';
+    label.textContent = '層流模式';
+  } else {
+    status.className = 'slider-status status-turbulent';
+    status.textContent = '⚠️ 亂流（Turbulent Flow）— 氣流混亂、產生渦流';
+    label.textContent = '亂流模式';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// VORTEX CANVAS
+// ═══════════════════════════════════════════════════
+let vortAnim;
+let vortParticles = [];
+
+function startVortexAnimation() {
+  const canvas = document.getElementById('vortexCanvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth || 860;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const slitX = W * 0.45, slitTop = H * 0.3, slitBot = H * 0.7;
+
+  // Init particles
+  vortParticles = [];
+  for (let i = 0; i < 120; i++) {
+    vortParticles.push({
+      x: Math.random() * W * 0.4,
+      y: Math.random() * H,
+      vx: 0.5 + Math.random() * 0.5,
+      vy: 0, age: Math.random() * 100
+    });
+  }
+
+  let vortices = [];
+  let tick = 0;
+
+  canvas.onclick = function() {
+    for (let i = 0; i < 3; i++) {
+      vortices.push({ x: slitX + 20, y: slitTop - 5 + i * (slitBot - slitTop)/2, str: 8, r: 0, sign: i%2===0?1:-1, age: 0 });
+    }
+  };
+
+  function draw() {
+    tick++;
+    ctx.fillStyle = 'rgba(10,16,32,0.25)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw slit (obstacle)
+    ctx.fillStyle = 'rgba(0,180,216,0.25)';
+    ctx.fillRect(slitX - 4, 0, 8, slitTop);
+    ctx.fillRect(slitX - 4, slitBot, 8, H - slitBot);
+    ctx.strokeStyle = 'rgba(0,180,216,0.7)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(slitX - 4, 0, 8, slitTop);
+    ctx.strokeRect(slitX - 4, slitBot, 8, H - slitBot);
+
+    // Periodically spawn vortices
+    if (tick % 80 === 0) {
+      vortices.push({ x: slitX + 10, y: slitTop + (Math.random()*0.3)*H*0.4, str: 6+Math.random()*4, r: 0, sign: 1, age: 0 });
+      vortices.push({ x: slitX + 10, y: slitBot - (Math.random()*0.3)*H*0.4, str: 6+Math.random()*4, r: 0, sign: -1, age: 0 });
+    }
+
+    // Draw & update vortices
+    vortices = vortices.filter(v => v.age < 200);
+    for (let v of vortices) {
+      v.x += 1.2;
+      v.r = Math.min(30, v.age * 0.3);
+      v.age++;
+      const alpha = Math.max(0, 1 - v.age / 200);
+      const g = ctx.createRadialGradient(v.x, v.y, 0, v.x, v.y, v.r * 2);
+      g.addColorStop(0, `rgba(255,107,107,${alpha * 0.6})`);
+      g.addColorStop(1, `rgba(255,107,107,0)`);
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, v.r * 2, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+
+    // Particles
+    for (let p of vortParticles) {
+      // Base flow
+      let vx = p.x < slitX - 4 ? 1.2 : (p.x > slitX + 4 ? 1.5 : 3);
+      let vy = 0;
+
+      // Vortex influence
+      for (let v of vortices) {
+        const dx = p.x - v.x, dy = p.y - v.y;
+        const dist = Math.sqrt(dx*dx + dy*dy) + 1;
+        if (dist < 60) {
+          const influence = v.str * v.sign * (1 - dist/60) / dist;
+          vx -= dy * influence * 0.05;
+          vy += dx * influence * 0.05;
+        }
+      }
+
+      p.x += vx; p.y += vy;
+      p.y = Math.max(2, Math.min(H - 2, p.y));
+      if (p.x > W + 5) { p.x = -5; p.y = Math.random() * H; }
+
+      // Color by vortex proximity
+      let maxInf = 0;
+      for (let v of vortices) {
+        const dx = p.x - v.x, dy = p.y - v.y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        maxInf = Math.max(maxInf, Math.max(0, 1 - d/60));
+      }
+      const r = Math.round(6 + maxInf * 249);
+      const g2 = Math.round(214 - maxInf * 107);
+      const b = Math.round(160 - maxInf * 53);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${r},${g2},${b},0.75)`;
+      ctx.fill();
+    }
+
+    vortAnim = requestAnimationFrame(draw);
+  }
+  if (vortAnim) cancelAnimationFrame(vortAnim);
+  draw();
+}
+
+// ═══════════════════════════════════════════════════
+// SHEDDING CANVAS
+// ═══════════════════════════════════════════════════
+let sheddAnim;
+
+function startSheddingAnimation() {
+  const canvas = document.getElementById('sheddingCanvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth || 860;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  let vortices = [];
+  let tick = 0;
+  let sheddTick = 0;
+  const obstW = 20, obstH = H * 0.3;
+  const obstX = W * 0.25, obstY = (H - obstH) / 2;
+
+  let particles = [];
+  for (let i = 0; i < 100; i++) {
+    particles.push({
+      x: Math.random() * W * 0.9,
+      y: Math.random() * H,
+    });
+  }
+
+  function draw() {
+    tick++;
+    ctx.fillStyle = 'rgba(10,16,32,0.2)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Obstacle
+    ctx.fillStyle = 'rgba(0,180,216,0.2)';
+    ctx.strokeStyle = 'rgba(0,180,216,0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(obstX, obstY, obstW, obstH, 4);
+    ctx.fill(); ctx.stroke();
+
+    // Shed vortices periodically
+    if (tick % 60 === 0) {
+      sheddTick++;
+      const sign = sheddTick % 2 === 0 ? 1 : -1;
+      vortices.push({
+        x: obstX + obstW + 5,
+        y: (H / 2) + sign * obstH * 0.35,
+        str: 10, sign,
+        age: 0
+      });
+    }
+
+    // Update vortices
+    vortices = vortices.filter(v => v.age < 300 && v.x < W + 50);
+    for (let v of vortices) {
+      v.x += 1.5;
+      v.age++;
+      const radius = Math.min(35, v.age * 0.2);
+      const alpha = Math.max(0, 0.7 - v.age / 300);
+      const col = v.sign === 1 ? `rgba(255,107,107,${alpha})` : `rgba(0,180,216,${alpha})`;
+      const g = ctx.createRadialGradient(v.x, v.y, 0, v.x, v.y, radius * 2);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, radius * 2, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      // Arrow showing rotation
+      if (v.age > 10 && v.age < 150) {
+        ctx.strokeStyle = v.sign === 1 ? 'rgba(255,107,107,0.5)' : 'rgba(0,180,216,0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        const startAngle = (tick * 0.05 * v.sign) % (Math.PI * 2);
+        ctx.arc(v.x, v.y, radius * 0.8, startAngle, startAngle + Math.PI * 1.5);
+        ctx.stroke();
+      }
+    }
+
+    // Streamlines + particles
+    for (let p of particles) {
+      // Flow around obstacle
+      const dx = p.x - (obstX + obstW/2), dy = p.y - (H/2);
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      let vx = 1.5, vy = 0;
+
+      if (p.x < obstX + obstW + 5 && p.x > obstX - 5 && p.y > obstY && p.y < obstY + obstH) {
+        // Inside obstacle — skip around
+        vy = (p.y < H/2) ? -1 : 1;
+        vx = 0.5;
+      }
+
+      // Vortex influence
+      for (let v of vortices) {
+        const vdx = p.x - v.x, vdy = p.y - v.y;
+        const vd = Math.sqrt(vdx*vdx + vdy*vdy) + 1;
+        if (vd < 50) {
+          const inf = v.str * v.sign * (1 - vd/50) / vd;
+          vx -= vdy * inf * 0.04;
+          vy += vdx * inf * 0.04;
+        }
+      }
+
+      p.x += vx; p.y += vy;
+      if (p.x > W + 5 || p.x < -5) { p.x = -5; p.y = Math.random() * H; }
+      if (p.y < 0 || p.y > H) { p.y = Math.random() * H; }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,180,216,0.5)';
+      ctx.fill();
+    }
+
+    // Label
+    ctx.fillStyle = 'rgba(255,107,107,0.7)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('渦流脫落', obstX + obstW + 8, 20);
+
+    sheddAnim = requestAnimationFrame(draw);
+  }
+  if (sheddAnim) cancelAnimationFrame(sheddAnim);
+  draw();
+}
+
+// ═══════════════════════════════════════════════════
+// VORTEX STAGE DETAILS
+// ═══════════════════════════════════════════════════
+const stageDetails = [
+  { title: '💧 第一階段：堆積', body: '氣流撞到狹縫邊緣，因為邊緣的摩擦力（No-slip），空氣開始在邊界層捲起來，形成渦流的「胚胎」。這時候渦度開始上升，但漩渦還很小。' },
+  { title: '🌀 第二階段：長大', body: '渦流胚胎吸收主氣流的動能，越轉越大，就像你越盪越高的鞦韆。這個階段渦度持續增強，漩渦的半徑不斷擴大。' },
+  { title: '🚀 第三階段：脫落', body: '當漩渦長到臨界大小，它變得不穩定，被主氣流「推出去」，離開邊緣，順著氣流向下游噴射。這個瞬間，大量聲波能量隨著漩渦被帶走！' },
+  { title: '🔄 第四階段：循環', body: '原來的邊緣失去了大漩渦，立刻開始產生下一個小渦流。這個週期性的脫落過程永不停歇，就是為什麼模擬圖裡漩渦一直不斷出現。' },
+];
+function showStage(n) {
+  document.querySelectorAll('.stage').forEach((s, i) => s.classList.toggle('highlight', i === n));
+  document.getElementById('stage-detail-title').textContent = stageDetails[n].title;
+  document.getElementById('stage-detail-body').textContent = stageDetails[n].body;
+}
+
+// ═══════════════════════════════════════════════════
+// STROUHAL CALCULATOR
+// ═══════════════════════════════════════════════════
+function calcSt() {
+  const U = parseFloat(document.getElementById('stU').value) || 0;
+  const L_mm = parseFloat(document.getElementById('stL').value) || 0;
+  const St = parseFloat(document.getElementById('stSt').value) || 0.2;
+  const L = L_mm / 1000;
+  if (L <= 0 || U <= 0) return;
+  const f = St * U / L;
+  document.getElementById('stResult').textContent = f >= 1000 ? (f/1000).toFixed(2) + ' kHz' : Math.round(f) + ' Hz';
+  document.getElementById('stHint').textContent = `St × U / L = ${St} × ${U} / ${L.toFixed(4)} = ${Math.round(f)} Hz`;
+
+  const resultEl = document.getElementById('stResult');
+  if (f > 8000) {
+    resultEl.style.color = 'var(--red)';
+    showToast('⚠️ 脫落頻率超過 8 kHz，有噪音風險！');
+  } else if (f > 2000) {
+    resultEl.style.color = 'var(--yellow)';
+  } else {
+    resultEl.style.color = 'var(--blue)';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// TUBE SLIDER
+// ═══════════════════════════════════════════════════
+function updateTube() {
+  const v = parseInt(document.getElementById('tubeSlider').value);
+  const labels = ['','極短管','短管','短管','中等管','中等管','中長管','中長管','長管','長管','超長管'];
+  document.getElementById('tubeVal').textContent = `${labels[v]}（×${v}）`;
+  const energy = Math.max(20, Math.round(95 - v * 7.5));
+  document.getElementById('tubeEnergy').textContent = energy + '%';
+  document.getElementById('tubeEnergy').style.color = energy > 70 ? 'var(--blue)' : energy > 50 ? 'var(--yellow)' : 'var(--red)';
+  const mech = document.getElementById('tubeMech');
+  if (v <= 3) { mech.textContent = '渦流脫落為主'; mech.style.color = 'var(--red)'; }
+  else if (v <= 6) { mech.textContent = '兩者混合'; mech.style.color = 'var(--yellow)'; }
+  else { mech.textContent = '黏滯損耗為主'; mech.style.color = 'var(--blue)'; }
+}
+
+// ═══════════════════════════════════════════════════
+// QUIZ
+// ═══════════════════════════════════════════════════
+const questions = [
+  {
+    q: '雷諾數 Re 代表什麼物理意義？',
+    opts: ['聲音的傳播速度', '慣性力與黏滯力的比值', '渦流脫落的頻率', '管道的截面積比'],
+    ans: 1,
+    explain: 'Re = 慣性力 / 黏滯力。Re 越大，慣性力越強，氣流越傾向於變成亂流。Re > 2300 時，通常會從層流轉變為亂流。'
+  },
+  {
+    q: '渦度（Vorticity）的主要成因是什麼？',
+    opts: ['溫度差異', '速度梯度（不同位置速度不同）', '壓力差異', '密度不均勻'],
+    ans: 1,
+    explain: '渦度的根源是速度梯度。狹縫中心速度快、邊緣速度幾乎為零（No-slip condition），這種速度差讓空氣開始旋轉，產生渦度。'
+  },
+  {
+    q: 'Strouhal Number (St) 在特定形狀的狹縫下，其值大約為多少？',
+    opts: ['St ≈ 0.02', 'St ≈ 0.2', 'St ≈ 2.0', 'St ≈ 20'],
+    ans: 1,
+    explain: 'St ≈ 0.2 是針對特定形狀在一定 Re 範圍內的固定值。這讓我們可以用公式 f = St × U / L 直接預測渦流脫落頻率。'
+  },
+  {
+    q: '渦流脫落的「頻率鎖定（Lock-in）」現象發生時，會出現什麼情況？',
+    opts: ['渦流完全消失', '渦流脫落頻率與聲波頻率共振，能量損耗暴增', '氣流變成層流', '溫度急速上升'],
+    ans: 1,
+    explain: '當渦流脫落頻率等於聲波頻率，兩者共振，就像每次都踩對節奏的鞦韆。能量損耗暴增，甚至可能產生噪音。設計消音器時需要避開這個狀態。'
+  },
+  {
+    q: '暫態分析（Transient Analysis）比頻率響應分析多了什麼優點？',
+    opts: ['計算速度更快', '可以捕捉渦流脫落等非線性的瞬間變化', '結果更簡單易懂', '不需要電腦'],
+    ans: 1,
+    explain: '頻率響應分析只看穩態結果（定格照片），暫態分析把時間切成極細的小段（慢動作影片），能夠真實記錄渦流從誕生到脫落的完整過程，捕捉非線性行為。'
+  },
+  {
+    q: '加長管子（管長效應）主要會產生什麼影響？',
+    opts: ['渦流脫落更劇烈', '黏滯損耗增大，高頻聲音被過濾', '低頻聲音完全消失', '渦度降為零'],
+    ans: 1,
+    explain: '長管中，空氣與管壁的摩擦時間更長，「摩擦生熱」的黏滯損耗增大。高頻聲音損耗最嚴重，長管相當於天然的低通濾波器。'
+  },
+  {
+    q: '傳輸損失（TL）在「附著渦旋（Attached Vortex）」狀態下，大約是多少？',
+    opts: ['TL ≈ 0 dB（完全沒有消音）', 'TL ≈ 0.5 dB', 'TL ≈ 10 dB', 'TL ≈ 50 dB'],
+    ans: 1,
+    explain: '附著渦旋狀態下（渦旋不脫落，只是在孔口振盪），能量損耗較小，TL 最小約 0.5 dB。要獲得更大的 TL，需要觸發真正的渦旋脫落。'
+  },
+  {
+    q: '哨子能發出響亮聲音，是利用了什麼原理？',
+    opts: ['渦流脫落頻率與管內共振頻率吻合，能量被放大', '空氣在管內摩擦產生熱', '雷諾數超過臨界值', '傳輸損失 TL 達到最大'],
+    ans: 0,
+    explain: '哨子是「渦流脫落用來發聲」的例子。渦流脫落頻率剛好與管內空氣自然共振頻率吻合（Lock-in），脫落漩渦定期「推」管內空氣，原本要消散的能量反而被集中放大，產生響亮聲音。'
+  },
+];
+
+let quizAnswered = [];
+let quizScore = 0;
+
+function buildQuiz() {
+  quizAnswered = new Array(questions.length).fill(false);
+  quizScore = 0;
+  const container = document.getElementById('quiz-container');
+  document.getElementById('quiz-result').style.display = 'none';
+  container.innerHTML = '';
+  questions.forEach((q, qi) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-q';
+    div.innerHTML = `
+      <div class="quiz-num">第 ${qi+1} 題 / 共 ${questions.length} 題</div>
+      <div class="quiz-text">${q.q}</div>
+      <div class="quiz-options">
+        ${q.opts.map((o, oi) => `<button class="quiz-opt" onclick="answerQ(${qi},${oi})" id="q${qi}o${oi}">${String.fromCharCode(65+oi)}. ${o}</button>`).join('')}
+      </div>
+      <div class="quiz-explain" id="explain-${qi}">💡 ${q.explain}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function answerQ(qi, oi) {
+  if (quizAnswered[qi]) return;
+  quizAnswered[qi] = true;
+  const q = questions[qi];
+  const correct = oi === q.ans;
+  if (correct) quizScore++;
+
+  for (let i = 0; i < q.opts.length; i++) {
+    const btn = document.getElementById(`q${qi}o${i}`);
+    btn.classList.add('selected');
+    if (i === q.ans) btn.classList.add('correct');
+    else if (i === oi && !correct) btn.classList.add('wrong');
+  }
+  document.getElementById(`explain-${qi}`).classList.add('show');
+
+  if (correct) showToast('✅ 答對了！');
+  else showToast('❌ 再想想看...');
+
+  if (quizAnswered.every(a => a)) setTimeout(showScore, 800);
+}
+
+function showScore() {
+  document.getElementById('quiz-container').style.display = 'none';
+  document.getElementById('quiz-result').style.display = 'block';
+  document.getElementById('score-num').textContent = quizScore;
+
+  const pct = quizScore / questions.length;
+  let title, msg, badges = [];
+  if (pct === 1) {
+    title = '🏆 完美！滿分！'; msg = '你對流體聲學的理解已經相當紮實，太厲害了！';
+    badges = [['🌟 滿分','var(--yellow)'],['💡 流體大師','var(--blue)'],['🎓 聲學達人','var(--green)']];
+  } else if (pct >= 0.75) {
+    title = '🎉 表現優秀！'; msg = '絕大部分概念都掌握了，再複習一下錯的題目就完美了！';
+    badges = [['👍 優秀','var(--green)'],['📚 認真學習','var(--blue)']];
+  } else if (pct >= 0.5) {
+    title = '📖 繼續加油！'; msg = '基礎概念不錯，建議重新看一遍錯誤的章節！';
+    badges = [['💪 持續進步','var(--yellow)']];
+  } else {
+    title = '🌱 好的開始！'; msg = '別擔心，回去把每個章節都仔細看一遍，再來挑戰！';
+    badges = [['🌱 學習中','var(--muted)']];
+  }
+
+  document.getElementById('score-title').textContent = title;
+  document.getElementById('score-msg').textContent = msg;
+  document.getElementById('score-badges').innerHTML = badges.map(([t,c]) =>
+    `<span class="badge" style="background:${c}20;color:${c};border:1px solid ${c}40;">${t}</span>`
+  ).join('');
+}
+
+function restartQuiz() {
+  document.getElementById('quiz-container').style.display = 'block';
+  buildQuiz();
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+buildQuiz();
+calcSt();
+updateTube();
+</script>
+</body>
+</html>
